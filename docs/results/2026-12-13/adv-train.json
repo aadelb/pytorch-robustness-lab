@@ -1,0 +1,114 @@
+{
+  "adv_trained_curve": [
+    {
+      "accuracy": 0.929,
+      "eps": 0.0
+    },
+    {
+      "accuracy": 0.911,
+      "eps": 0.05
+    },
+    {
+      "accuracy": 0.884,
+      "eps": 0.1
+    },
+    {
+      "accuracy": 0.858,
+      "eps": 0.15
+    },
+    {
+      "accuracy": 0.815,
+      "eps": 0.2
+    },
+    {
+      "accuracy": 0.756,
+      "eps": 0.25
+    },
+    {
+      "accuracy": 0.679,
+      "eps": 0.3
+    }
+  ],
+  "baseline_accuracy_at_max_eps": 0.0,
+  "baseline_curve": [
+    {
+      "accuracy": 0.984,
+      "eps": 0.0
+    },
+    {
+      "accuracy": 0.91,
+      "eps": 0.05
+    },
+    {
+      "accuracy": 0.686,
+      "eps": 0.1
+    },
+    {
+      "accuracy": 0.218,
+      "eps": 0.15
+    },
+    {
+      "accuracy": 0.002,
+      "eps": 0.2
+    },
+    {
+      "accuracy": 0.0,
+      "eps": 0.25
+    },
+    {
+      "accuracy": 0.0,
+      "eps": 0.3
+    }
+  ],
+  "config": {
+    "attack": {
+      "eps": 0.3,
+      "random_start": true,
+      "step_ratio": 0.25,
+      "step_size": null,
+      "steps": 7
+    },
+    "epsilons": [
+      0.0,
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.3
+    ],
+    "eval_attack": {
+      "eps": 0.3,
+      "random_start": true,
+      "step_ratio": 0.25,
+      "step_size": null,
+      "steps": 10
+    },
+    "runtime": {
+      "data_dir": "data",
+      "dataset": "mnist",
+      "device": "auto",
+      "eval_samples": 1000,
+      "log_every": 50,
+      "out_dir": "results",
+      "synthetic_test_samples": 256,
+      "synthetic_train_samples": 512
+    },
+    "train": {
+      "batch_size": 128,
+      "epochs": 2,
+      "lr": 0.001,
+      "seed": 0
+    }
+  },
+  "figures": [
+    "accuracy_vs_epsilon.png"
+  ],
+  "meta": {
+    "created_utc": "2026-12-13T05:47:43+00:00",
+    "experiment": "adv-train",
+    "rlab_version": "0.1.0",
+    "torch_version": "2.12.0+cu130"
+  },
+  "robust_accuracy_at_max_eps": 0.679
+}

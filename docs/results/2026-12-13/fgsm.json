@@ -1,0 +1,77 @@
+{
+  "attack": "fgsm",
+  "clean_accuracy": 0.984,
+  "config": {
+    "attack": {
+      "eps": 0.3,
+      "random_start": false,
+      "step_ratio": 0.25,
+      "step_size": null,
+      "steps": 1
+    },
+    "epsilons": [
+      0.0,
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.3
+    ],
+    "runtime": {
+      "data_dir": "data",
+      "dataset": "mnist",
+      "device": "auto",
+      "eval_samples": 1000,
+      "log_every": 50,
+      "out_dir": "results",
+      "synthetic_test_samples": 256,
+      "synthetic_train_samples": 512
+    },
+    "train": {
+      "batch_size": 128,
+      "epochs": 2,
+      "lr": 0.001,
+      "seed": 0
+    }
+  },
+  "curve": [
+    {
+      "accuracy": 0.984,
+      "eps": 0.0
+    },
+    {
+      "accuracy": 0.926,
+      "eps": 0.05
+    },
+    {
+      "accuracy": 0.812,
+      "eps": 0.1
+    },
+    {
+      "accuracy": 0.575,
+      "eps": 0.15
+    },
+    {
+      "accuracy": 0.282,
+      "eps": 0.2
+    },
+    {
+      "accuracy": 0.119,
+      "eps": 0.25
+    },
+    {
+      "accuracy": 0.04,
+      "eps": 0.3
+    }
+  ],
+  "figures": [
+    "accuracy_vs_epsilon.png"
+  ],
+  "meta": {
+    "created_utc": "2026-12-13T05:32:54+00:00",
+    "experiment": "fgsm",
+    "rlab_version": "0.1.0",
+    "torch_version": "2.12.0+cu130"
+  }
+}

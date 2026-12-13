@@ -1,0 +1,43 @@
+{
+  "clean_accuracy": 0.984,
+  "config": {
+    "runtime": {
+      "data_dir": "data",
+      "dataset": "mnist",
+      "device": "auto",
+      "eval_samples": 1000,
+      "log_every": 50,
+      "out_dir": "results",
+      "synthetic_test_samples": 256,
+      "synthetic_train_samples": 512
+    },
+    "train": {
+      "batch_size": 128,
+      "epochs": 2,
+      "lr": 0.001,
+      "seed": 0
+    }
+  },
+  "figures": [
+    "history.png"
+  ],
+  "history": [
+    {
+      "epoch": 1,
+      "train_accuracy": 0.93155,
+      "train_loss": 0.22677919543584188
+    },
+    {
+      "epoch": 2,
+      "train_accuracy": 0.9822,
+      "train_loss": 0.059424898385008175
+    }
+  ],
+  "meta": {
+    "created_utc": "2026-12-13T05:30:35+00:00",
+    "experiment": "baseline",
+    "rlab_version": "0.1.0",
+    "torch_version": "2.12.0+cu130"
+  },
+  "parameter_count": 421642
+}
