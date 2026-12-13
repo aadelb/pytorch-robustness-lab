@@ -199,7 +199,8 @@ PGD as the previous column (`--eval-steps`), not with the training attack.
 
 What the run shows: a 98.4%-accurate model is reduced to 0% by a
 10-step PGD attack at ε=0.3 (invisible at arm's length on MNIST); FGSM,
-the weaker attack, already more than halves accuracy by ε=0.15. Madry-style
+the weaker attack, cuts accuracy to 57.5% at ε=0.15 and below half (28.2%)
+at ε=0.20. Madry-style
 adversarial training buys 67.9% robust accuracy at the same budget for a
 5.5-point clean-accuracy cost — measured under a stronger attack than the
 one it trained against. The backdoor experiment is the sharpest warning: 1%

@@ -1,8 +1,8 @@
 """Runner-level tests for cross-experiment comparability guarantees.
 
 Each test drives an experiment runner end-to-end on the tiny offline
-synthetic dataset and asserts the property an independent review found
-missing: evaluation must use the stronger configured attack, and every
+synthetic dataset and asserts two properties:
+evaluation must use the stronger configured attack, and every
 accuracy must be measured on the one shared test loader.
 """
 
