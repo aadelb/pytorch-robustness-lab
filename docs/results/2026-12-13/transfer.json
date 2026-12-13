@@ -1,0 +1,124 @@
+{
+  "config": {
+    "attack": {
+      "eps": 0.3,
+      "random_start": true,
+      "step_ratio": 0.25,
+      "step_size": null,
+      "steps": 10
+    },
+    "epsilons": [
+      0.0,
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.3
+    ],
+    "runtime": {
+      "data_dir": "data",
+      "dataset": "mnist",
+      "device": "auto",
+      "eval_samples": 1000,
+      "log_every": 50,
+      "out_dir": "results",
+      "synthetic_test_samples": 256,
+      "synthetic_train_samples": 512
+    },
+    "target_seed_offset": 1,
+    "train": {
+      "batch_size": 128,
+      "epochs": 2,
+      "lr": 0.001,
+      "seed": 0
+    }
+  },
+  "figures": [
+    "transfer.png"
+  ],
+  "meta": {
+    "created_utc": "2026-12-13T03:29:33+00:00",
+    "experiment": "transfer",
+    "rlab_version": "0.1.0",
+    "torch_version": "2.12.0+cu130"
+  },
+  "source_clean_accuracy": 0.984,
+  "target_clean_accuracy": 0.985,
+  "transfer": {
+    "fgsm": [
+      {
+        "eps": 0.0,
+        "source_accuracy": 0.984,
+        "target_accuracy": 0.985
+      },
+      {
+        "eps": 0.05,
+        "source_accuracy": 0.926,
+        "target_accuracy": 0.953
+      },
+      {
+        "eps": 0.1,
+        "source_accuracy": 0.812,
+        "target_accuracy": 0.909
+      },
+      {
+        "eps": 0.15,
+        "source_accuracy": 0.575,
+        "target_accuracy": 0.828
+      },
+      {
+        "eps": 0.2,
+        "source_accuracy": 0.282,
+        "target_accuracy": 0.664
+      },
+      {
+        "eps": 0.25,
+        "source_accuracy": 0.119,
+        "target_accuracy": 0.453
+      },
+      {
+        "eps": 0.3,
+        "source_accuracy": 0.04,
+        "target_accuracy": 0.261
+      }
+    ],
+    "pgd": [
+      {
+        "eps": 0.0,
+        "source_accuracy": 0.984,
+        "target_accuracy": 0.985
+      },
+      {
+        "eps": 0.05,
+        "source_accuracy": 0.909,
+        "target_accuracy": 0.948
+      },
+      {
+        "eps": 0.1,
+        "source_accuracy": 0.681,
+        "target_accuracy": 0.876
+      },
+      {
+        "eps": 0.15,
+        "source_accuracy": 0.206,
+        "target_accuracy": 0.743
+      },
+      {
+        "eps": 0.2,
+        "source_accuracy": 0.004,
+        "target_accuracy": 0.432
+      },
+      {
+        "eps": 0.25,
+        "source_accuracy": 0.0,
+        "target_accuracy": 0.128
+      },
+      {
+        "eps": 0.3,
+        "source_accuracy": 0.0,
+        "target_accuracy": 0.013
+      }
+    ]
+  }
+}
