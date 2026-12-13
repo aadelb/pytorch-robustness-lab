@@ -58,19 +58,14 @@ Train the baseline model (first run downloads MNIST):
 
 ```console
 $ rlab baseline
-```
-
-```console
-$ rlab baseline
-2026-12-13T03:58:46 | INFO | pytorch_robustness_lab.cli | rlab version=0.1.0 command=baseline dataset=mnist seed=0 device=auto
-2026-12-13T04:02:58 | INFO | pytorch_robustness_lab.train | epoch=1 batch=50 loss=0.9873 running_acc=0.7025
-2026-12-13T04:03:07 | INFO | pytorch_robustness_lab.train | epoch=1 batch=150 loss=0.4888 running_acc=0.8534
-2026-12-13T04:03:23 | INFO | pytorch_robustness_lab.train | epoch=1 batch=300 loss=0.3043 running_acc=0.9085
-2026-12-13T04:03:42 | INFO | pytorch_robustness_lab.train | epoch=1 done train_loss=0.2268 train_acc=0.9315
-2026-12-13T04:03:49 | INFO | pytorch_robustness_lab.train | epoch=2 batch=200 loss=0.0621 running_acc=0.9815
-2026-12-13T04:04:15 | INFO | pytorch_robustness_lab.train | epoch=2 done train_loss=0.0594 train_acc=0.9822
-2026-12-13T04:04:20 | INFO | pytorch_robustness_lab.experiments.baseline | experiment=baseline clean_accuracy=0.9840 epochs=2 dataset=mnist
-2026-12-13T04:04:20 | INFO | pytorch_robustness_lab.cli | command=baseline done figures=['history.png']
+2026-12-13T06:27:24 | INFO | pytorch_robustness_lab.cli | rlab version=0.1.0 command=baseline dataset=mnist seed=0 device=auto
+2026-12-13T06:27:35 | INFO | pytorch_robustness_lab.train | epoch=1 batch=50 loss=0.9873 running_acc=0.7025
+2026-12-13T06:28:57 | INFO | pytorch_robustness_lab.train | epoch=1 batch=300 loss=0.3043 running_acc=0.9085
+2026-12-13T06:29:09 | INFO | pytorch_robustness_lab.train | epoch=1 done train_loss=0.2268 train_acc=0.9315
+2026-12-13T06:29:59 | INFO | pytorch_robustness_lab.train | epoch=2 batch=200 loss=0.0621 running_acc=0.9815
+2026-12-13T06:30:33 | INFO | pytorch_robustness_lab.train | epoch=2 done train_loss=0.0594 train_acc=0.9822
+2026-12-13T06:30:35 | INFO | pytorch_robustness_lab.experiments.baseline | experiment=baseline clean_accuracy=0.9840 epochs=2 dataset=mnist
+2026-12-13T06:30:35 | INFO | pytorch_robustness_lab.cli | command=baseline done figures=['history.png']
 ```
 
 A full offline smoke test of every subcommand (synthetic data, no download)
@@ -78,15 +73,11 @@ is bundled:
 
 ```console
 $ examples/smoke_test.sh
-```
-
-```console
-$ examples/smoke_test.sh
-2026-12-13T04:45:32 | INFO | pytorch_robustness_lab.cli | rlab version=0.1.0 command=baseline dataset=synthetic seed=0 device=auto
-2026-12-13T04:45:41 | INFO | pytorch_robustness_lab.experiments.baseline | experiment=baseline clean_accuracy=0.0312 epochs=1 dataset=synthetic
-2026-12-13T04:46:26 | INFO | pytorch_robustness_lab.experiments.adv_train | experiment=adv-train robust_acc_at_max_eps=0.0312 baseline_acc_at_max_eps=0.0312
-2026-12-13T04:47:08 | INFO | pytorch_robustness_lab.experiments.trigger_patch | experiment=trigger-patch clean_accuracy=0.1875 trigger_success=1.0000 precision=0.2727 recall=0.5625
-2026-12-13T04:47:23 | INFO | pytorch_robustness_lab.experiments.transfer | experiment=transfer source_clean=0.0312 target_clean=0.1250 target_acc_fgsm_max_eps=0.0312 target_acc_pgd_max_eps=0.0312
+2026-12-13T06:57:24 | INFO | pytorch_robustness_lab.cli | rlab version=0.1.0 command=baseline dataset=synthetic seed=0 device=auto
+2026-12-13T06:57:25 | INFO | pytorch_robustness_lab.experiments.baseline | experiment=baseline clean_accuracy=0.0312 epochs=1 dataset=synthetic
+2026-12-13T06:58:33 | INFO | pytorch_robustness_lab.experiments.adv_train | experiment=adv-train robust_acc_at_max_eps=0.0312 baseline_acc_at_max_eps=0.0312
+2026-12-13T06:58:54 | INFO | pytorch_robustness_lab.experiments.trigger_patch | experiment=trigger-patch clean_accuracy=0.1875 trigger_success=1.0000 precision=0.2500 recall=1.0000
+2026-12-13T06:59:24 | INFO | pytorch_robustness_lab.experiments.transfer | experiment=transfer source_clean=0.0312 target_clean=0.0312 target_acc_fgsm_max_eps=0.0312 target_acc_pgd_max_eps=0.0312
 Smoke test finished; see results-smoke/ for JSON metrics and PNG figures.
 ```
 
@@ -128,11 +119,14 @@ rlab adv-train --adv-eps 0.3 --adv-steps 7
 ```
 
 Trains a second model where every batch is replaced by PGD examples crafted
-against the current weights, then plots both models' PGD curves on one chart.
-*For deployed models:* robustness is bought with clean accuracy and training
-cost, and it is only as good as the attack it was trained against (the
-baseline-versus-adversarial curve comparison exposes robustness that only
-holds against weaker attacks).
+against the current weights (7 steps at ε = 0.3 by default), then plots both
+models' PGD curves on one chart. Both curves are produced by a deliberately
+stronger 10-step PGD (`--eval-steps`, matching the `rlab pgd` evaluation), so
+the adversarially trained model is never graded against the attack it was
+optimised for. *For deployed models:* robustness is bought with clean accuracy
+and training cost, and it is only as good as the attack it was trained
+against (the baseline-versus-adversarial curve comparison exposes robustness
+that only holds against weaker attacks).
 
 ### `trigger-patch` — data-integrity attack and detection
 
@@ -146,12 +140,12 @@ them to the target class, then reports: clean accuracy, trigger success rate
 spectral-signature defence — Tran et al.'s method, computed **within each
 class** (poisons share a relabelled class, so removing the class mean
 exposes the trigger direction in the penultimate activations), flagging
-twice the expected poison count and reported as precision/recall against the
-known poison mask. *For deployed models:* clean accuracy says nothing about
-backdoors; a model can be 99% accurate and still hand an attacker a hidden
-remote switch. And as this run shows, even a textbook detection method can
-miss most of the poison at realistic training budgets — treat detection as
-one signal, never a gate.
+one-and-a-half times the expected poison count in every class and reported
+as precision/recall against the known poison mask. *For deployed models:*
+clean accuracy says nothing about backdoors; a model can be 99% accurate and
+still hand an attacker a hidden remote switch. And as this run shows, even a
+correctly budgeted textbook detection method misses about half the poison at
+this short training schedule — treat detection as one signal, never a gate.
 
 ### `transfer` — cross-model attacks
 
@@ -168,30 +162,36 @@ attack-specific fragility rather than general boundary noise.
 
 ## Results (run on 2026-12-13)
 
-Produced by `examples/run_all.sh` on a CPU-only build (torch 2.12, 2 epochs,
-1000 evaluation samples, seed 0; MNIST default settings). Figures from this
-run are archived under [`docs/results/2026-12-13/`](docs/results/2026-12-13/).
+Produced by a single `examples/run_all.sh` invocation with the default
+settings (MNIST, seed 0, 2 epochs, 1000 evaluation samples; 26 minutes wall
+clock — the timestamps in the archived JSONs follow the script's order). The
+host ran a CUDA-enabled torch `2.12.0+cu130` wheel with no GPU attached, so
+every experiment executed on CPU. Figures and JSON from this run are
+archived under [`docs/results/2026-12-13/`](docs/results/2026-12-13/).
 
 Accuracy versus ε (test set, 1000 samples):
 
-| ε | FGSM | PGD (10 steps) | PGD after adv. training |
+| ε | FGSM | PGD (10 steps) | PGD-10 after adv. training* |
 |---|---|---|---|
 | 0.00 | 0.984 | 0.984 | 0.929 |
-| 0.05 | 0.926 | 0.910 | 0.892 |
-| 0.10 | 0.812 | 0.682 | 0.864 |
-| 0.15 | 0.575 | 0.205 | 0.823 |
-| 0.20 | 0.282 | 0.005 | 0.778 |
-| 0.25 | 0.119 | 0.000 | 0.734 |
-| 0.30 | 0.040 | 0.000 | **0.647** |
+| 0.05 | 0.926 | 0.910 | 0.911 |
+| 0.10 | 0.812 | 0.686 | 0.884 |
+| 0.15 | 0.575 | 0.218 | 0.858 |
+| 0.20 | 0.282 | 0.002 | 0.815 |
+| 0.25 | 0.119 | 0.000 | 0.756 |
+| 0.30 | 0.040 | 0.000 | **0.679** |
+
+\* Trained against 7-step PGD at ε = 0.3; evaluated with the same 10-step
+PGD as the previous column (`--eval-steps`), not with the training attack.
 
 | Experiment | Key metrics |
 |---|---|
 | `baseline` | clean accuracy **0.984** |
-| `adv-train` | robust accuracy at ε=0.3: **0.647** (baseline: 0.000), clean cost: 0.984 → 0.929 |
-| `trigger-patch` (1% poison) | clean accuracy **0.989**, trigger success **1.000**, spectral detection precision 0.107 / recall 0.215 |
-| `transfer` at ε=0.3 | FGSM: 0.040 on source → **0.261** on target; PGD: 0.000 → 0.013 |
+| `adv-train` | robust accuracy at ε=0.3: **0.679** (baseline: 0.000), clean cost: 0.984 → 0.929 |
+| `trigger-patch` (1% poison) | clean accuracy **0.989**, trigger success **1.000**, spectral detection precision 0.032 / recall 0.480 |
+| `transfer` at ε=0.3 | FGSM: 0.040 on source → **0.261** on target; PGD: 0.000 → 0.015 |
 
-![FGSM and PGD accuracy versus epsilon](docs/results/2026-12-13/fgsm_accuracy_vs_epsilon.png)
+![FGSM accuracy versus epsilon](docs/results/2026-12-13/fgsm_accuracy_vs_epsilon.png)
 ![PGD accuracy versus epsilon](docs/results/2026-12-13/pgd_accuracy_vs_epsilon.png)
 ![Adversarial training versus baseline](docs/results/2026-12-13/adv_train_accuracy_vs_epsilon.png)
 ![Backdoor impact and detection](docs/results/2026-12-13/trigger_patch_summary.png)
@@ -199,22 +199,29 @@ Accuracy versus ε (test set, 1000 samples):
 
 What the run shows: a 98.4%-accurate model is reduced to 0% by a
 10-step PGD attack at ε=0.3 (invisible at arm's length on MNIST); FGSM,
-the weaker attack, already halves accuracy by ε=0.15. Madry-style
-adversarial training buys 64.7% robust accuracy at the same budget for a
-5.5-point clean-accuracy cost. The backdoor experiment is the sharpest
-warning: 1% of poisoned data left clean accuracy *higher* (0.989) while
-giving the attacker a 100%-reliable trigger — and the spectral-signature
-defence, run honestly at this short schedule, flagged only 21.5% of the
-poison at 10.7% precision. Transfer is partial but real: perturbations
-crafted on one model still halve the target's FGSM accuracy at ε=0.3.
+the weaker attack, already more than halves accuracy by ε=0.15. Madry-style
+adversarial training buys 67.9% robust accuracy at the same budget for a
+5.5-point clean-accuracy cost — measured under a stronger attack than the
+one it trained against. The backdoor experiment is the sharpest warning: 1%
+of poisoned data left clean accuracy *higher* (0.989) while giving the
+attacker a 100%-reliable trigger — and the spectral-signature defence,
+budgeted per Tran et al. at 1.5 × 600 = 900 flags per class, caught only
+48% of the poison at 3.2% precision. The budget is no longer the limiter
+(900 slots versus 600 poisons in the target class); the ranking the
+2-epoch representation induces is — and with the poison concentrated in one
+of ten classes, precision cannot exceed 1/(1.5 × 10) ≈ 0.067 by
+construction. Transfer is partial but real: FGSM perturbations crafted on
+the source cut the target's accuracy from 0.985 (clean) to 0.261 at ε=0.3
+— a 74% relative drop — and transferred PGD leaves the target at 0.015.
 
-*The JSON files under `results/` contain the full-precision numbers and the
-exact configs that produced them.*
+*The JSON files under [`docs/results/2026-12-13/`](docs/results/2026-12-13/)
+hold every curve point, the full detection report and the exact configs that
+produced them (headline metrics rounded to four decimals).*
 
 ## Design notes
 
 - **From-scratch attacks.** FGSM and PGD live in
-  `src/pytorch_robustness_lab/attacks.py` (83 lines, no attack libraries).
+  `src/pytorch_robustness_lab/attacks.py` (101 lines, no attack libraries).
   Both provably stay inside the ε-ball and the `[0, 1]` pixel range; the test
   suite checks these invariants on every attack.
 - **Determinism.** Fixed seeds drive weight init, data order, PGD random
@@ -229,7 +236,7 @@ exact configs that produced them.*
   `key=value` structured messages; failures log the traceback and exit
   non-zero.
 - **Quality gates.** `ruff check`, `ruff format --check`, `mypy --strict` and
-  `pytest --cov --cov-fail-under=85` (currently 99%) run on every push, on
+  `pytest --cov --cov-fail-under=85` run on every push, on
   Python 3.11 and 3.12. Tests never touch the network: dataset-dependent
   tests are marked `datasets` and skipped unless `--run-datasets` is given.
 
@@ -239,12 +246,13 @@ exact configs that produced them.*
   certification tool. Nothing here makes a model safe.
 - MNIST-scale models and L-infinity attacks only: no L2/L0, no adaptive
   attacks against defences, no certified robustness.
-- The spectral-signature defence assumes the poison fraction is known to
-  within a factor of two and that the trigger creates a detectable activation
-  signature; clean-label and low-fraction poisons evade it. Precision is also
-  capped near 0.5 by construction (every class is over-flagged at twice the
-  expected rate), and at the default short schedule detection is weak — see
-  the archived run above.
+- The spectral-signature defence assumes the poison fraction is known and
+  that the trigger creates a detectable activation signature; clean-label
+  and low-fraction poisons evade it. The budget over-flags every class by
+  construction, so with the poison concentrated in one of C classes
+  precision cannot exceed 1/(1.5 × C) (≈ 0.067 on MNIST) — recall is the
+  informative metric — and at the default 2-epoch schedule the ranking
+  itself recovers only about half the poisons (see the archived run above).
 - Transfer is measured between two models of the same architecture; it does
   not substitute for a black-box threat assessment across architectures.
 - Short schedules (2 epochs, 1000 evaluation samples by default): trends are

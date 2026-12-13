@@ -38,7 +38,7 @@
     "transfer.png"
   ],
   "meta": {
-    "created_utc": "2026-12-13T03:29:33+00:00",
+    "created_utc": "2026-12-13T05:53:30+00:00",
     "experiment": "transfer",
     "rlab_version": "0.1.0",
     "torch_version": "2.12.0+cu130"
@@ -91,33 +91,33 @@
       },
       {
         "eps": 0.05,
-        "source_accuracy": 0.909,
+        "source_accuracy": 0.91,
         "target_accuracy": 0.948
       },
       {
         "eps": 0.1,
-        "source_accuracy": 0.681,
-        "target_accuracy": 0.876
+        "source_accuracy": 0.686,
+        "target_accuracy": 0.878
       },
       {
         "eps": 0.15,
-        "source_accuracy": 0.206,
-        "target_accuracy": 0.743
+        "source_accuracy": 0.218,
+        "target_accuracy": 0.741
       },
       {
         "eps": 0.2,
-        "source_accuracy": 0.004,
-        "target_accuracy": 0.432
+        "source_accuracy": 0.002,
+        "target_accuracy": 0.447
       },
       {
         "eps": 0.25,
         "source_accuracy": 0.0,
-        "target_accuracy": 0.128
+        "target_accuracy": 0.156
       },
       {
         "eps": 0.3,
         "source_accuracy": 0.0,
-        "target_accuracy": 0.013
+        "target_accuracy": 0.015
       }
     ]
   }

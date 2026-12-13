@@ -1,7 +1,7 @@
 {
   "clean_accuracy": 0.989,
   "config": {
-    "flag_multiplier": 2,
+    "flag_multiplier": 1.5,
     "fraction": 0.01,
     "patch_size": 3,
     "runtime": {
@@ -23,16 +23,18 @@
     }
   },
   "detection": {
-    "flagged_count": 1201.0,
+    "flagged_count": 9000.0,
     "poisoned_count": 600.0,
-    "precision": 0.10741049125728559,
-    "recall": 0.215
+    "precision": 0.032,
+    "recall": 0.48
   },
+  "expected_poisoned_samples": 600,
   "figures": [
     "summary.png"
   ],
+  "flag_count_per_class": 900,
   "meta": {
-    "created_utc": "2026-12-13T03:39:10+00:00",
+    "created_utc": "2026-12-13T05:50:13+00:00",
     "experiment": "trigger-patch",
     "rlab_version": "0.1.0",
     "torch_version": "2.12.0+cu130"
