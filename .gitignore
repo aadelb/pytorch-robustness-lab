@@ -18,7 +18,7 @@ coverage.xml
 htmlcov/
 
 # Experiment outputs and downloaded datasets
-results/
+results*/
 data/
 
 # OS
