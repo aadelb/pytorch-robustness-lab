@@ -60,6 +60,7 @@ def run(cfg: PoisonConfig) -> dict[str, Any]:
         lr=cfg.train.lr,
         device=device,
         log_every=cfg.runtime.log_every,
+        seed=cfg.train.seed,
     )
 
     test_loader = make_eval_loader(test_set, cfg.train.batch_size)

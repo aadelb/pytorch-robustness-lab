@@ -94,6 +94,39 @@ def test_adversarial_training_runs_and_stays_finite() -> None:
     assert torch.isfinite(torch.tensor(history[0].train_loss))
 
 
+def test_adversarial_batches_differ_from_clean_within_the_ball() -> None:
+    """Regression: the optimisation step must actually run on PGD examples,
+    not on the clean batch the loader handed over."""
+    clean_loader, _ = _tiny_loader(batch_size=16)
+    clean_batches = [images.clone() for images, _labels in clean_loader]
+    # A fresh loader with the same seed replays the same first-epoch order.
+    train_loader, _ = _tiny_loader(batch_size=16)
+    set_global_seed(0)
+    model = SmallCNN()
+    seen: list[torch.Tensor] = []
+
+    def record_inputs(_module: torch.nn.Module, inputs: tuple[torch.Tensor, ...]) -> None:
+        seen.append(inputs[0].detach().clone())
+
+    model.register_forward_pre_hook(record_inputs)
+    train_model(
+        model,
+        train_loader,
+        epochs=1,
+        lr=1e-3,
+        device=torch.device("cpu"),
+        adversarial=AttackConfig(eps=0.3, steps=2, random_start=False),
+        log_every=1,
+    )
+    # Per batch the model sees 2 attack forwards (PGD gradients) then the
+    # optimisation forward on the adversarial batch.
+    optimisation_forwards = seen[2::3]
+    assert len(optimisation_forwards) == len(clean_batches)
+    for adv, clean in zip(optimisation_forwards, clean_batches, strict=True):
+        assert not torch.equal(adv, clean)
+        assert float((adv - clean).abs().max()) <= 0.3 + 1e-6
+
+
 def test_resolve_device_auto_falls_back_to_cpu() -> None:
     if torch.cuda.is_available():
         pytest.skip("host has CUDA; auto resolves to cuda here")

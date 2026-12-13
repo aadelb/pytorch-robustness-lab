@@ -33,6 +33,7 @@ def run(cfg: BaselineConfig) -> dict[str, Any]:
         lr=cfg.train.lr,
         device=device,
         log_every=cfg.runtime.log_every,
+        seed=cfg.train.seed,
     )
     clean_accuracy = evaluate_accuracy(model, test_loader, device)
 

@@ -8,6 +8,7 @@ import pytest
 
 from pytorch_robustness_lab.config import (
     EPSILON_GRID,
+    AdvTrainConfig,
     AttackConfig,
     BaselineConfig,
     CurveConfig,
@@ -50,6 +51,14 @@ def test_poison_defaults() -> None:
     assert config.patch_size == 3
     assert config.target_class == 0
     assert config.flag_multiplier == 1.5  # Tran et al. (2018) budget multiplier
+
+
+def test_adv_train_eval_attack_is_stronger_than_the_training_attack() -> None:
+    """Regression: evaluation must use at least as strong an attack as
+    training, so robustness is not graded against the training attack."""
+    config = AdvTrainConfig()
+    assert config.attack.steps == 7
+    assert config.eval_attack.steps >= config.attack.steps
 
 
 def test_runtime_defaults_are_cpu_friendly() -> None:

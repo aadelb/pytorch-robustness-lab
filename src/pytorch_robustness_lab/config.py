@@ -88,11 +88,18 @@ class CurveConfig:
 
 @dataclass(frozen=True)
 class AdvTrainConfig:
-    """``rlab adv-train``: Madry-style PGD adversarial training."""
+    """``rlab adv-train``: Madry-style PGD adversarial training.
+
+    ``attack`` is the (weaker) attack used *during* training;
+    ``eval_attack`` is the stronger attack both models are evaluated with,
+    so the reported curves are not flattered by evaluating against the
+    training attack.
+    """
 
     runtime: RuntimeConfig = RuntimeConfig()
     train: TrainConfig = TrainConfig()
     attack: AttackConfig = AttackConfig(eps=0.3, steps=7)
+    eval_attack: AttackConfig = AttackConfig(eps=0.3, steps=10)
     epsilons: tuple[float, ...] = EPSILON_GRID
 
 

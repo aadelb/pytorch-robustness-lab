@@ -10,7 +10,7 @@ import torch
 
 from pytorch_robustness_lab.attacks import craft_adversarial
 from pytorch_robustness_lab.config import AttackConfig, TransferConfig
-from pytorch_robustness_lab.curves import CurvePoint
+from pytorch_robustness_lab.curves import CurvePoint, max_eps_index
 from pytorch_robustness_lab.data import BatchLoader, build_loaders
 from pytorch_robustness_lab.io import metadata, run_directory, save_figure, save_json
 from pytorch_robustness_lab.model import SmallCNN
@@ -49,10 +49,11 @@ def run(cfg: TransferConfig) -> dict[str, Any]:
         lr=cfg.train.lr,
         device=device,
         log_every=cfg.runtime.log_every,
+        seed=cfg.train.seed,
     )
 
     set_global_seed(target_seed)
-    target_train, target_test, _ = build_loaders(cfg.runtime, target_seed, cfg.train.batch_size)
+    target_train, _target_test, _ = build_loaders(cfg.runtime, target_seed, cfg.train.batch_size)
     target_model = SmallCNN(info.channels, info.side, info.num_classes)
     train_model(
         target_model,
@@ -61,6 +62,7 @@ def run(cfg: TransferConfig) -> dict[str, Any]:
         lr=cfg.train.lr,
         device=device,
         log_every=cfg.runtime.log_every,
+        seed=target_seed,
     )
 
     attacks: dict[str, AttackConfig] = {
@@ -68,12 +70,16 @@ def run(cfg: TransferConfig) -> dict[str, Any]:
         "pgd": cfg.attack,
     }
     records = {
-        name: _sweep(source_model, target_model, test_loader, device, attack, cfg.epsilons)
+        name: _sweep(
+            source_model, target_model, test_loader, device, attack, cfg.epsilons, cfg.train.seed
+        )
         for name, attack in attacks.items()
     }
 
+    # Both clean accuracies use the same shared test loader as the sweep, so
+    # target_clean_accuracy agrees with the eps=0 point of the curves.
     source_clean = evaluate_accuracy(source_model, test_loader, device)
-    target_clean = evaluate_accuracy(target_model, target_test, device)
+    target_clean = evaluate_accuracy(target_model, test_loader, device)
     curves = {
         f"{name} transferred": [CurvePoint(p.eps, p.target_accuracy) for p in points]
         for name, points in records.items()
@@ -92,13 +98,14 @@ def run(cfg: TransferConfig) -> dict[str, Any]:
         "figures": ["transfer.png"],
     }
     save_json(run_dir, payload)
+    at_max = max_eps_index(cfg.epsilons)
     logger.info(
         "experiment=transfer source_clean=%.4f target_clean=%.4f "
         "target_acc_fgsm_max_eps=%.4f target_acc_pgd_max_eps=%.4f",
         source_clean,
         target_clean,
-        records["fgsm"][-1].target_accuracy,
-        records["pgd"][-1].target_accuracy,
+        records["fgsm"][at_max].target_accuracy,
+        records["pgd"][at_max].target_accuracy,
     )
     return payload
 
@@ -110,8 +117,15 @@ def _sweep(
     device: torch.device,
     attack: AttackConfig,
     epsilons: tuple[float, ...],
+    seed: int | None = None,
 ) -> list[TransferPoint]:
-    """Craft on the source at each epsilon; measure accuracy on both models."""
+    """Craft on the source at each epsilon; measure accuracy on both models.
+
+    When ``seed`` is given the RNG is re-seeded first so the PGD random
+    starts are identical across experiments that share the seed.
+    """
+    if seed is not None:
+        set_global_seed(seed)
     source_model.eval()
     target_model.eval()
     points: list[TransferPoint] = []

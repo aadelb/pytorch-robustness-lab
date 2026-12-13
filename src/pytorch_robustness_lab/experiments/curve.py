@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 from pytorch_robustness_lab.config import AttackKind, CurveConfig
-from pytorch_robustness_lab.curves import epsilon_curve
+from pytorch_robustness_lab.curves import epsilon_curve, max_eps_index
 from pytorch_robustness_lab.data import build_loaders
 from pytorch_robustness_lab.io import metadata, run_directory, save_figure, save_json
 from pytorch_robustness_lab.model import SmallCNN
@@ -32,9 +32,10 @@ def run_curve(cfg: CurveConfig, kind: AttackKind) -> dict[str, Any]:
         lr=cfg.train.lr,
         device=device,
         log_every=cfg.runtime.log_every,
+        seed=cfg.train.seed,
     )
     clean_accuracy = evaluate_accuracy(model, test_loader, device)
-    points = epsilon_curve(model, test_loader, device, cfg.attack, cfg.epsilons)
+    points = epsilon_curve(model, test_loader, device, cfg.attack, cfg.epsilons, cfg.train.seed)
 
     run_dir = run_directory(cfg.runtime.out_dir, kind)
     figure = plot_epsilon_curves({kind: points}, f"{kind.upper()} accuracy vs epsilon")
@@ -52,6 +53,6 @@ def run_curve(cfg: CurveConfig, kind: AttackKind) -> dict[str, Any]:
         "experiment=%s clean_accuracy=%.4f acc_at_max_eps=%.4f",
         kind,
         clean_accuracy,
-        points[-1].accuracy,
+        points[max_eps_index(cfg.epsilons)].accuracy,
     )
     return payload

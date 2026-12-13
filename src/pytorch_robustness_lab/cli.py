@@ -125,6 +125,7 @@ def _build_adv_train(args: argparse.Namespace) -> AdvTrainConfig:
         runtime=_runtime(args),
         train=_train(args),
         attack=AttackConfig(eps=args.adv_eps, steps=args.adv_steps),
+        eval_attack=AttackConfig(eps=max(args.epsilons), steps=args.eval_steps),
         epsilons=tuple(args.epsilons),
     )
 
@@ -188,6 +189,12 @@ def build_parser() -> argparse.ArgumentParser:
     _add_epsilons(adv_parser)
     adv_parser.add_argument("--adv-eps", type=float, default=0.3)
     adv_parser.add_argument("--adv-steps", type=int, default=7)
+    adv_parser.add_argument(
+        "--eval-steps",
+        type=int,
+        default=10,
+        help="PGD steps used to evaluate both models (stronger than --adv-steps)",
+    )
     adv_parser.set_defaults(runner=adv_train.run, builder=_build_adv_train)
 
     poison_parser = subparsers.add_parser(

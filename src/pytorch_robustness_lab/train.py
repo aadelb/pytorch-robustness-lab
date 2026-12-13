@@ -11,6 +11,7 @@ from torch import nn
 from pytorch_robustness_lab.attacks import craft_adversarial
 from pytorch_robustness_lab.config import AttackConfig
 from pytorch_robustness_lab.data import BatchLoader
+from pytorch_robustness_lab.seeds import set_global_seed
 
 logger = logging.getLogger(__name__)
 
@@ -60,13 +61,19 @@ def train_model(
     device: torch.device,
     adversarial: AttackConfig | None = None,
     log_every: int = 50,
+    seed: int | None = None,
 ) -> list[EpochStats]:
     """Train ``model`` with Adam; optionally Madry-style on PGD examples.
 
     When ``adversarial`` is given, every batch is replaced by PGD examples
     crafted against the current model before the optimisation step (the
-    attack uses ``autograd.grad`` and never pollutes parameter gradients).
+    attack uses ``autograd.grad``, runs with the model in eval mode and
+    never pollutes parameter gradients). When ``seed`` is given the RNG is
+    re-seeded at entry, making the training run reproducible regardless of
+    randomness consumed before the call.
     """
+    if seed is not None:
+        set_global_seed(seed)
     model.to(device)
     model.train()
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
