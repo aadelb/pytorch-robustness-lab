@@ -69,14 +69,44 @@ def test_per_class_flags_find_poisons_hidden_by_class_means() -> None:
     assert pooled_report["recall"] < 0.5
 
     # Per-class centring removes the class means and exposes the trigger.
-    # Precision is capped near 0.5 by construction: every class is over-flagged
-    # at 2x the expected poison rate, but only one class actually carries poison.
-    flagged = per_class_spectral_flags(
-        activations, labels, flag_fraction=2 * n_poison / activations.shape[0]
-    )
+    # With a budget of 1.5x the poison count per class over 2 classes,
+    # precision is bounded well below 1: every class is over-flagged by
+    # construction, but only one class actually carries poison.
+    flagged = per_class_spectral_flags(activations, labels, flag_count=round(1.5 * n_poison))
     report = detection_report(poison_mask, flagged)
     assert report["recall"] >= 0.9
-    assert report["precision"] >= 0.35
+    assert report["precision"] >= 0.3
+
+
+def test_flag_budget_is_absolute_poison_count_not_class_fraction() -> None:
+    """Regression (Tran et al. budget): flag round(multiplier x expected
+    poison count) samples per class — an absolute count, not a fraction of
+    each class.
+
+    With 1% poisoning concentrated in ONE of ten classes, the old
+    fraction-of-class budget flagged only ~2% of each class and capped
+    recall far below 1.0 even for a perfect ranking. The absolute budget
+    (30 > 1, impossible as a fraction) recovers every poison.
+    """
+    generator = torch.Generator().manual_seed(3)
+    n_per_class, n_poison, dim = 200, 20, 16
+    clean = torch.randn(10 * n_per_class, dim, generator=generator)
+    labels = torch.arange(10).repeat_interleave(n_per_class)
+    # All poisons are relabelled into class 0 with a distinct spectral offset.
+    poison = torch.randn(n_poison, dim, generator=generator) + 6.0 * torch.tensor(
+        [1.0] + [0.0] * (dim - 1)
+    )
+    activations = torch.cat([clean, poison])
+    labels = torch.cat([labels, torch.zeros(n_poison, dtype=torch.long)])
+    poison_mask = torch.cat(
+        [torch.zeros(clean.shape[0], dtype=torch.bool), torch.ones(n_poison, dtype=torch.bool)]
+    )
+
+    flag_count = round(1.5 * n_poison)
+    flagged = per_class_spectral_flags(activations, labels, flag_count)
+    report = detection_report(poison_mask, flagged)
+    assert report["recall"] == pytest.approx(1.0)
+    assert report["flagged_count"] == pytest.approx(10 * flag_count)
 
 
 def test_spectral_scores_survive_rank_deficient_covariance() -> None:
@@ -88,11 +118,11 @@ def test_spectral_scores_survive_rank_deficient_covariance() -> None:
     assert torch.isfinite(scores).all()
 
 
-def test_per_class_flags_validate_fraction() -> None:
+def test_per_class_flags_reject_negative_count() -> None:
     activations = torch.randn(6, 4)
     labels = torch.zeros(6, dtype=torch.long)
-    with pytest.raises(ValueError, match="flag_fraction"):
-        per_class_spectral_flags(activations, labels, 1.5)
+    with pytest.raises(ValueError, match="non-negative"):
+        per_class_spectral_flags(activations, labels, -1)
 
 
 def test_flag_top_k_boundaries() -> None:
@@ -106,6 +136,12 @@ def test_flag_top_k_boundaries() -> None:
 def test_flag_top_k_rejects_negative() -> None:
     with pytest.raises(ValueError, match="non-negative"):
         flag_top_k(torch.ones(5), -1)
+
+
+def test_flag_top_k_flags_exactly_k_on_tied_scores() -> None:
+    """Regression: a threshold comparison over-flags when scores are tied."""
+    scores = torch.ones(10)
+    assert int(flag_top_k(scores, 3).sum()) == 3
 
 
 def test_detection_report_hand_computed() -> None:

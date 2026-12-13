@@ -133,6 +133,53 @@ def test_trigger_success_rate_constant_models() -> None:
     ) == pytest.approx(0.0)
 
 
+class _PatchPredictor(nn.Module):
+    """Predicts the target class iff the bottom-right patch is saturated and
+    the top-left pixel (outside the patch) is bright.
+
+    Unlike a constant predictor this exercises the actual stamping: the
+    trigger fires only on images ``trigger_success_rate`` patched, and only
+    for the (seeded) half of samples whose top-left pixel is bright.
+    """
+
+    def __init__(self, target_class: int) -> None:
+        super().__init__()
+        self.target_class = target_class
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        patched = x[..., 25:28, 25:28].flatten(1).min(dim=1).values == 1.0
+        predict_target = patched & (x[:, 0, 0, 0] > 0.5)
+        other = (self.target_class + 1) % 10
+        logits = torch.zeros(x.shape[0], 10)
+        logits[predict_target, self.target_class] = 1.0
+        logits[~predict_target, other] = 1.0
+        return logits
+
+
+def test_trigger_success_rate_counts_patched_eligible_images_only() -> None:
+    """A patch-sensitive model yields a partial success rate that matches a
+    hand count over the eligible subset (true label != target class)."""
+    generator = torch.Generator().manual_seed(0)
+    n = 40
+    images = torch.rand(n, 1, 28, 28, generator=generator)
+    labels = torch.randint(0, 10, (n,), generator=generator)
+    labels[0] = 3  # one ineligible sample (label == target)...
+    images[0, 0, 0, 0] = 0.9  # ...whose gate pixel is bright: must not count
+    rate = trigger_success_rate(
+        _PatchPredictor(3),
+        images,
+        labels,
+        target_class=3,
+        patch_size=3,
+        position=(25, 25),
+        device=torch.device("cpu"),
+    )
+    eligible = labels != 3
+    expected = float((images[eligible, 0, 0, 0] > 0.5).float().mean())
+    assert 0.0 < rate < 1.0  # a genuine mixed case, not all-or-nothing
+    assert rate == pytest.approx(expected)
+
+
 def test_trigger_success_rate_requires_eligible_samples() -> None:
     images = torch.rand(5, 1, 28, 28)
     labels = torch.zeros(5, dtype=torch.long)  # all equal target -> nothing eligible

@@ -101,8 +101,9 @@ class PoisonConfig:
     """``rlab trigger-patch``: backdoor poisoning plus spectral detection.
 
     ``flag_multiplier`` follows Tran et al. (2018): the detector flags
-    ``flag_multiplier * fraction * n`` training samples, twice the expected
-    number of poisoned points.
+    ``round(flag_multiplier * fraction * n_train)`` samples *per class* —
+    1.5x the expected number of poisoned points in the whole training set,
+    applied to every class because the poisoned class is unknown.
     """
 
     runtime: RuntimeConfig = RuntimeConfig()
@@ -110,7 +111,7 @@ class PoisonConfig:
     fraction: float = 0.01
     target_class: int = 0
     patch_size: int = 3
-    flag_multiplier: int = 2
+    flag_multiplier: float = 1.5
 
 
 @dataclass(frozen=True)

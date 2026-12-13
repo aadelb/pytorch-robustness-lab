@@ -49,6 +49,7 @@ def test_poison_defaults() -> None:
     assert config.fraction == 0.01
     assert config.patch_size == 3
     assert config.target_class == 0
+    assert config.flag_multiplier == 1.5  # Tran et al. (2018) budget multiplier
 
 
 def test_runtime_defaults_are_cpu_friendly() -> None:

@@ -78,9 +78,12 @@ def run(cfg: PoisonConfig) -> dict[str, Any]:
     activation_loader = make_eval_loader(poisoned_set, _MATERIALISE_BATCH)
     activations = penultimate_activations(model, activation_loader, device)
     _train_images, poisoned_labels = materialise_loader(activation_loader)
-    flagged = per_class_spectral_flags(
-        activations, poisoned_labels, cfg.flag_multiplier * cfg.fraction
-    )
+    # Defence-side budget: the detector only knows the assumed poison rate,
+    # never the ground-truth mask. Tran et al. (2018) flag a fixed count per
+    # class, sized as a multiplier of the expected total number of poisons.
+    expected_poisons = round(cfg.fraction * train_x.shape[0])
+    flag_count = round(cfg.flag_multiplier * expected_poisons)
+    flagged = per_class_spectral_flags(activations, poisoned_labels, flag_count)
     report = detection_report(poison_mask, flagged)
 
     run_dir = run_directory(cfg.runtime.out_dir, NAME)
@@ -98,6 +101,8 @@ def run(cfg: PoisonConfig) -> dict[str, Any]:
         "meta": metadata(NAME),
         "config": cfg,
         "poisoned_samples": int(poison_mask.sum()),
+        "expected_poisoned_samples": expected_poisons,
+        "flag_count_per_class": flag_count,
         "clean_accuracy": round(clean_accuracy, 4),
         "trigger_success_rate": round(success, 4),
         "detection": report,

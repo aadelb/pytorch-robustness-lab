@@ -38,7 +38,7 @@ COMMANDS: dict[str, list[str]] = {
     "fgsm": ["--epsilons", "0", "0.1"],
     "pgd": ["--epsilons", "0", "0.1", "--steps", "2"],
     "adv-train": ["--epsilons", "0", "0.1", "--adv-eps", "0.1", "--adv-steps", "2"],
-    "trigger-patch": ["--fraction", "0.25", "--target-class", "3"],
+    "trigger-patch": ["--fraction", "0.25", "--target-class", "3", "--flag-multiplier", "2.0"],
     "transfer": ["--epsilons", "0", "0.1", "--steps", "2"],
 }
 
@@ -62,6 +62,8 @@ def test_cli_end_to_end(command: str, tmp_path: Path) -> None:
         assert "curve" in payload or "baseline_curve" in payload or "transfer" in payload
     if command == "trigger-patch":
         assert payload["poisoned_samples"] == 16  # 25% of 64 training samples
+        assert payload["expected_poisoned_samples"] == 16
+        assert payload["flag_count_per_class"] == 32  # round(2.0 * 16)
         assert 0.0 <= payload["clean_accuracy"] <= 1.0
         assert 0.0 <= payload["trigger_success_rate"] <= 1.0
 

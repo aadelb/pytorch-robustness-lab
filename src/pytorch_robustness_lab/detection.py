@@ -6,7 +6,8 @@ relabelled into one target class, so once class means are removed the
 triggered images sit in a direction of their own in that class's centred
 activation covariance. Scoring every sample by the magnitude of its
 projection on the top within-class eigenvector ranks the poisoned points at
-the top; the detector flags ``2 x expected poison count`` samples.
+the top; the detector flags a fixed number of samples per class, sized as a
+multiplier of the expected poison count (Tran et al. use ``1.5 x``).
 """
 
 from __future__ import annotations
@@ -51,23 +52,25 @@ def spectral_signature_scores(activations: torch.Tensor) -> torch.Tensor:
 
 
 def per_class_spectral_flags(
-    activations: torch.Tensor, labels: torch.Tensor, flag_fraction: float
+    activations: torch.Tensor, labels: torch.Tensor, flag_count: int
 ) -> torch.Tensor:
-    """Flag the top ``flag_fraction`` of each class by spectral score.
+    """Flag the ``flag_count`` highest-scoring samples of every class.
 
-    ``flag_fraction`` is typically ``2 * poison_fraction`` (twice the
-    expected poisoned share, per Tran et al.), applied to every class since
-    the defender does not know which class carries the trigger.
+    ``flag_count`` is an absolute per-class budget, typically
+    ``round(flag_multiplier * expected_poison_count)`` — the number of
+    poisoned samples the defender expects (from the assumed poison rate),
+    inflated by a factor of about 1.5 per Tran et al. (2018). It is applied
+    to every class because the defender does not know which class carries
+    the trigger; classes smaller than the budget are flagged entirely.
     """
-    if not 0.0 <= flag_fraction <= 1.0:
-        msg = f"flag_fraction must be in [0, 1], got {flag_fraction}"
+    if flag_count < 0:
+        msg = f"flag_count must be non-negative, got {flag_count}"
         raise ValueError(msg)
     flagged = torch.zeros(activations.shape[0], dtype=torch.bool)
     for class_id in torch.unique(labels):
         in_class = labels == class_id
         scores = spectral_signature_scores(activations[in_class])
-        k = round(flag_fraction * int(in_class.sum()))
-        flagged[in_class] = flag_top_k(scores, k)
+        flagged[in_class] = flag_top_k(scores, flag_count)
     return flagged
 
 
@@ -80,8 +83,9 @@ def flag_top_k(scores: torch.Tensor, k: int) -> torch.Tensor:
     mask = torch.zeros(scores.numel(), dtype=torch.bool)
     if k == 0:
         return mask
-    threshold = torch.topk(scores, k).values[-1]
-    mask[scores >= threshold] = True
+    # Index the top-k directly: a threshold comparison would over-flag
+    # whenever several samples share the k-th score.
+    mask[torch.topk(scores, k).indices] = True
     return mask
 
 

@@ -136,6 +136,7 @@ def _build_poison(args: argparse.Namespace) -> PoisonConfig:
         fraction=args.fraction,
         target_class=args.target_class,
         patch_size=args.patch_size,
+        flag_multiplier=args.flag_multiplier,
     )
 
 
@@ -196,6 +197,12 @@ def build_parser() -> argparse.ArgumentParser:
     poison_parser.add_argument("--fraction", type=float, default=0.01)
     poison_parser.add_argument("--target-class", type=int, default=0)
     poison_parser.add_argument("--patch-size", type=int, default=3)
+    poison_parser.add_argument(
+        "--flag-multiplier",
+        type=float,
+        default=1.5,
+        help="spectral detector flags round(multiplier * expected poisons) per class",
+    )
     poison_parser.set_defaults(runner=trigger_patch.run, builder=_build_poison)
 
     transfer_parser = subparsers.add_parser(
