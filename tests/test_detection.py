@@ -10,6 +10,7 @@ from pytorch_robustness_lab.detection import (
     detection_report,
     flag_top_k,
     penultimate_activations,
+    per_class_spectral_flags,
     spectral_signature_scores,
 )
 from pytorch_robustness_lab.model import SmallCNN
@@ -36,6 +37,62 @@ def test_spectral_scores_flag_separated_cluster() -> None:
     report = detection_report(poison_mask, flagged)
     assert report["precision"] == pytest.approx(1.0)
     assert report["recall"] == pytest.approx(1.0)
+
+
+def test_per_class_flags_find_poisons_hidden_by_class_means() -> None:
+    """Poisons relabelled into class 0: pooled scores miss them, per-class finds them."""
+    generator = torch.Generator().manual_seed(1)
+    n_per_class = 200
+    # Two well-separated classes; the trigger offset is small relative to the
+    # class separation, so it is invisible in the pooled covariance.
+    class_offset = 40.0
+    trigger_offset = 6.0
+    class0 = torch.randn(n_per_class, 16, generator=generator) + class_offset
+    class1 = torch.randn(n_per_class, 16, generator=generator) - class_offset
+    n_poison = 20
+    poison = (
+        torch.randn(n_poison, 16, generator=generator)
+        + class_offset
+        + trigger_offset * torch.tensor([0.0, 1.0] + [0.0] * 14)
+    )
+    activations = torch.cat([class0, class1, poison])
+    labels = torch.cat(
+        [torch.zeros(n_per_class), torch.ones(n_per_class), torch.zeros(n_poison)]
+    ).long()
+    poison_mask = torch.cat(
+        [torch.zeros(2 * n_per_class, dtype=torch.bool), torch.ones(n_poison, dtype=torch.bool)]
+    )
+
+    # Pooled (all-class) scores are dominated by the class-mean direction.
+    pooled = flag_top_k(spectral_signature_scores(activations), 2 * n_poison)
+    pooled_report = detection_report(poison_mask, pooled)
+    assert pooled_report["recall"] < 0.5
+
+    # Per-class centring removes the class means and exposes the trigger.
+    # Precision is capped near 0.5 by construction: every class is over-flagged
+    # at 2x the expected poison rate, but only one class actually carries poison.
+    flagged = per_class_spectral_flags(
+        activations, labels, flag_fraction=2 * n_poison / activations.shape[0]
+    )
+    report = detection_report(poison_mask, flagged)
+    assert report["recall"] >= 0.9
+    assert report["precision"] >= 0.35
+
+
+def test_spectral_scores_survive_rank_deficient_covariance() -> None:
+    """Few samples in 128 dims: covariance is near rank-1; eigh must not fail."""
+    activations = torch.randn(3, 128, generator=torch.Generator().manual_seed(2))
+    activations = activations[0:1].expand(3, -1) + 0.001 * torch.randn(3, 128)
+    scores = spectral_signature_scores(activations)
+    assert scores.shape == (3,)
+    assert torch.isfinite(scores).all()
+
+
+def test_per_class_flags_validate_fraction() -> None:
+    activations = torch.randn(6, 4)
+    labels = torch.zeros(6, dtype=torch.long)
+    with pytest.raises(ValueError, match="flag_fraction"):
+        per_class_spectral_flags(activations, labels, 1.5)
 
 
 def test_flag_top_k_boundaries() -> None:

@@ -11,9 +11,8 @@ from pytorch_robustness_lab.config import PoisonConfig
 from pytorch_robustness_lab.data import load_datasets, make_eval_loader, make_train_loader
 from pytorch_robustness_lab.detection import (
     detection_report,
-    flag_top_k,
     penultimate_activations,
-    spectral_signature_scores,
+    per_class_spectral_flags,
 )
 from pytorch_robustness_lab.io import metadata, run_directory, save_figure, save_json
 from pytorch_robustness_lab.model import SmallCNN
@@ -76,12 +75,12 @@ def run(cfg: PoisonConfig) -> dict[str, Any]:
         device=device,
     )
 
-    activations = penultimate_activations(
-        model, make_eval_loader(poisoned_set, _MATERIALISE_BATCH), device
+    activation_loader = make_eval_loader(poisoned_set, _MATERIALISE_BATCH)
+    activations = penultimate_activations(model, activation_loader, device)
+    _train_images, poisoned_labels = materialise_loader(activation_loader)
+    flagged = per_class_spectral_flags(
+        activations, poisoned_labels, cfg.flag_multiplier * cfg.fraction
     )
-    scores = spectral_signature_scores(activations)
-    flag_count = round(cfg.flag_multiplier * cfg.fraction * info.train_size)
-    flagged = flag_top_k(scores, flag_count)
     report = detection_report(poison_mask, flagged)
 
     run_dir = run_directory(cfg.runtime.out_dir, NAME)
