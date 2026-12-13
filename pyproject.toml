@@ -1,0 +1,73 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pytorch-robustness-lab"
+version = "0.1.0"
+description = "Small, readable PyTorch experiments on adversarial robustness and data poisoning, runnable on CPU in minutes."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Ahmed Adel Bakr Alderai", email = "me@ahmedalderai.com" }]
+requires-python = ">=3.11"
+keywords = ["adversarial-machine-learning", "robustness", "pytorch", "security"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Security",
+]
+dependencies = [
+    "torch>=2.1",
+    "torchvision>=0.16",
+    "numpy>=1.26",
+    "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+    "mypy>=1.11",
+]
+
+[project.scripts]
+rlab = "pytorch_robustness_lab.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pytorch_robustness_lab"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+pretty = true
+
+[[tool.mypy.overrides]]
+module = ["matplotlib.*", "torchvision.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+markers = [
+    "datasets: tests that download real datasets at runtime (deselected by default; run with --run-datasets)",
+]
+
+[tool.coverage.run]
+source = ["pytorch_robustness_lab"]
+
+[tool.coverage.report]
+show_missing = true
