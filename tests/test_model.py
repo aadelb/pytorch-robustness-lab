@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 import torch
+from torch import nn
 
 from pytorch_robustness_lab.model import SmallCNN, count_parameters
 
@@ -38,9 +39,26 @@ def test_count_parameters_positive() -> None:
     assert count_parameters(model) > 0
 
 
-def test_forward_has_no_stochastic_layers() -> None:
-    """No dropout/BN: repeated eval forwards must be identical."""
+def test_model_contains_no_stochastic_layers() -> None:
+    """The module's determinism claim, checked structurally: adding dropout
+    or batch normalisation to SmallCNN must fail this test."""
+    model = SmallCNN()
+    stochastic: tuple[type[nn.Module], ...] = (
+        nn.Dropout,
+        nn.Dropout1d,
+        nn.Dropout2d,
+        nn.Dropout3d,
+        nn.BatchNorm1d,
+        nn.BatchNorm2d,
+        nn.BatchNorm3d,
+    )
+    assert not [module for module in model.modules() if isinstance(module, stochastic)]
+
+
+def test_forward_deterministic_even_in_train_mode() -> None:
+    """Without stochastic layers the train-mode forward is deterministic
+    too — the property attacks and seeded runs rely on."""
     torch.manual_seed(0)
-    model = SmallCNN().eval()
+    model = SmallCNN()  # deliberately left in train mode
     x = torch.rand(2, 1, 28, 28)
     assert torch.equal(model(x), model(x))

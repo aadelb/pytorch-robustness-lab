@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 import torch
 import torch.nn.functional as F
+from torch import nn
 
 from pytorch_robustness_lab.attacks import craft_adversarial, fgsm_attack, pgd_attack
 from pytorch_robustness_lab.config import AttackConfig
@@ -129,3 +130,43 @@ def test_attacks_do_not_change_model_parameters(
     pgd_attack(toy_model, x, y, AttackConfig(eps=0.3, steps=2))
     for before_p, after_p in zip(before, toy_model.parameters(), strict=True):
         assert torch.equal(before_p, after_p)
+
+
+def test_pgd_random_start_spans_the_full_epsilon_ball(
+    toy_model: SmallCNN, toy_batch: tuple[torch.Tensor, torch.Tensor]
+) -> None:
+    """Regression: Madry et al. (2018) sample the start uniformly from
+    ``[-eps, +eps]`` — not from the four-times-smaller step-size range."""
+    _x, y = toy_batch
+    x = torch.full_like(_x, 0.5)  # mid-range pixels: the [0, 1] clamp stays idle
+    attack = AttackConfig(eps=0.3, steps=1, step_size=0.0)  # a zero step keeps the start
+    adv = pgd_attack(toy_model, x, y, attack, generator=torch.Generator().manual_seed(4))
+    delta_max = float((adv - x).abs().max())
+    # A [-step_size, +step_size] start (= eps/4) never exceeds 0.075.
+    assert delta_max > 0.25
+    assert delta_max <= 0.3 + TOLERANCE
+
+
+def test_attacks_leave_batchnorm_statistics_and_mode_untouched() -> None:
+    """Regression: attack gradients must run with the model in eval mode, so
+    batch-norm running statistics stay frozen and the mode is restored."""
+    torch.manual_seed(0)
+    norm = nn.BatchNorm1d(8)
+    model = nn.Sequential(nn.Flatten(), nn.Linear(784, 8), norm, nn.Linear(8, 10))
+    model.train()
+    generator = torch.Generator().manual_seed(1)
+    x = torch.rand(16, 1, 28, 28, generator=generator)
+    y = torch.randint(0, 10, (16,), generator=generator)
+    running_mean_before = norm.running_mean.clone()
+
+    pgd_attack(model, x, y, AttackConfig(eps=0.1, steps=2))
+    assert torch.equal(norm.running_mean, running_mean_before)
+    assert model.training
+
+    fgsm_attack(model, x, y, 0.1)
+    assert torch.equal(norm.running_mean, running_mean_before)
+    assert model.training
+
+    model.eval()
+    fgsm_attack(model, x, y, 0.1)
+    assert not model.training
